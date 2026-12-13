@@ -223,6 +223,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 							<div class="form-group onvifgOnly">
+								<label class="col-sm-4 control-label">{{Service Uri}}</label>
+								<div class="col-sm-6">
+									<input type="text" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="serviceUri" />
+								</div>
+							</div>
+							<div class="form-group onvifgOnly">
 								<label class="col-sm-4 control-label">{{Vitesses X, Y et Z}} <sup><i class="fas fa-question-circle tooltips" title="{{Vitesse de déplacement}} (pan, tilt, zoom) {{comprise entre 0 et 1s}}"></i></sup></label>
 								<div class="col-sm-2" title="Pan">
 									<input type="number" min="0" max="1" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="speed_x" placeholder="1"/>

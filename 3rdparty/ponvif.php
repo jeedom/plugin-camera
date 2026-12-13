@@ -38,8 +38,10 @@
 *  Catch error in request method
 *  Fix discovery method
 
-* Fix by Phpvarious 20.09.2026
+* FIX by Phpvarious 20.09.2026
 * ptz_GetPresets (PTZPosition on null)
+* Added function getProfiles (need initialize)
+* Fix arguments on ptz_GotoHomePosition & envelope SOAP
 
 **/
 

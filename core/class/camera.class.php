@@ -297,22 +297,40 @@ class camera extends eqLogic {
 
 	public static function discoverCam() {
 		$return = array();
+		$deviceService = null;
 		$onvif = new Ponvif();
 		$onvif->setDiscoveryTimeout(10);
 		$result = $onvif->discover();
 		log::add(__CLASS__, 'debug', 'discoverCam -> ' . json_encode($result));
 		if (count($result) > 0) {
 			foreach ($result as $cam) {
-				$url = parse_url($cam['XAddrs']);
-				$port = $url['port'] ?? ($url['scheme'] === 'https' ? 443 : 80);
+				$xaddr = explode(" ",trim($cam['XAddrs']));
+				foreach ($xaddr as $_url) {
+					// We are looking for the IPv4 URL that points to the standard device_service.
+					if (strpos($_url, 'device_service') !== false && strpos($_url, '[') === false) {
+						$deviceService = $_url;
+						break;
+					}
+				}
+				// If no IPv4 is found, we take the first one available.
+				if (!$deviceService) { 
+					if (!empty($xaddr)) {
+						$deviceService = $xaddr[0];
+					} else {
+						// If no address is found, the camera is ignored.
+						continue;
+					}
+				}
+				$url = parse_url($deviceService);
+				$onvif_port = $url['port'] ?? ($url['scheme'] === 'https' ? 443 : 80);
 				$return[] = array(
 					'protocole' => $url['scheme'],
 					'ip' => $url['host'],
-					'port' => $port,
+					'onvif_port' => $onvif_port,
 					'type' => $cam['Types'],
 					'discover' => 'onvif',
 					'urn' => $cam['EndpointReference']['Address'],
-					'xaddrs' => $cam['XAddrs'],
+					'serviceUri' => $deviceService,
 					'exist' => false,
 				);
 			}
@@ -338,71 +356,130 @@ class camera extends eqLogic {
 		$eqLogic->setConfiguration('username', $_config['username']);
 		$eqLogic->setConfiguration('password', $_config['password']);
 		$eqLogic->setConfiguration('ip', $_config['ip']);
-		$eqLogic->setConfiguration('onvif_port', $_config['port']);
+		$eqLogic->setConfiguration('onvif_port', $_config['onvif_port']);
 		$eqLogic->setConfiguration('protocole', $_config['protocole']);
+
+		$deviceService = $_config['serviceUri'];
+		$replace = array(
+			$_config['username'] => '#username#',
+			$_config['password'] => '#password#',
+			$_config['ip'] => '#ip#',
+			$_config['onvif_port'] => '#port#',
+		);
+		$deviceService = str_replace(array_keys($replace), $replace, $deviceService);
+
+		$eqLogic->setConfiguration('serviceUri',  $deviceService);
 		$eqLogic->setEqType_name(__CLASS__);
 		$eqLogic->setIsVisible(1);
 		$eqLogic->setIsEnable(1);
 		$eqLogic->setConfiguration('device', 'onvif');
-		try {
-			$eqLogic->save();
-		} catch (Exception $e) {
-			$eqLogic->setName($_config['ip'] . rand(0, 9999));
-			$eqLogic->save();
+		$onvif = $eqLogic->getOnvifClient();
+
+		if (is_object($onvif)) {
+			try {
+				$eqLogic->save();
+			} catch (Exception $e) {
+				$eqLogic->setName($_config['ip'] . rand(0, 9999));
+				$eqLogic->save();
+			}
+			return $eqLogic->getId();
 		}
-		return $eqLogic->getId();
+
+		throw new Exception(
+			__("Échec de connexion.", __FILE__) . '<br>' 
+			. __("Assurez-vous d'avoir renseigné le bon nom d'utilisateur ainsi que le bon mot de passe.", __FILE__) . '<br>'
+			. __("Si le problème persiste, tentez de redemarrer la caméra.", __FILE__)
+		);
 	}
 
 	/*     * *********************Methode d'instance************************* */
 
-	public function configOnvif() {
+	public function getOnvifClient($deviceService = false) {
+		$onvif = new ponvif();
+		$onvif->setUsername($this->getConfiguration('username'));
+		$onvif->setPassword($this->getConfiguration('password'));
+		$onvif->setIPAddress($this->getConfiguration('ip') . ':' . $this->getConfiguration('onvif_port', 80));
+		$deviceService = $deviceService ? $deviceService : $this->getConfiguration('serviceUri');
+		$replace = array(
+			'#username#' => $this->getConfiguration('username'),
+			'#password#' => $this->getConfiguration('password'),
+			'#ip#' => $this->getConfiguration('ip'),
+			'#port#' => $this->getConfiguration('onvif_port'),
+		);
+		$deviceService = str_replace(array_keys($replace), $replace, $deviceService);
+		if ($deviceService != '') {
+			$onvif->setMediaUri($deviceService);
+		}
 		try {
-			$onvif = new Ponvif();
-			$onvif->setUsername($this->getConfiguration('username'));
-			$onvif->setPassword($this->getConfiguration('password'));
-			$onvif->setIPAddress($this->getConfiguration('ip') . ':' . $this->getConfiguration('onvif_port', 80));
 			$onvif->initialize();
+		} catch(Exception $e) {
+			return false;
+		}
+		return $onvif;
+    }
+
+	public function configOnvif() {
+		$onvif = $this->getOnvifClient();
+		if (is_object($onvif)) {
+			$deviceService = null;
 			$sources = $onvif->getSources();
 			$profiles = $onvif->getProfiles();
 			$token = $profiles[0]['@attributes']['token'] ?? '';
 			$this->setConfiguration('cameraStreamProfileToken', $token); //save profiletoken for sending onvif ptz cmd
-			$mediaUri = preg_replace('/(([0-9]{1,3}\.){3}[0-9]{1,3})/m', '#username#:#password#@#ip#', $onvif->media_GetStreamUri($sources[0][0]['profiletoken']));
-			//$this->setConfiguration('cameraStreamProfileToken', $sources[0][0]['profiletoken']); //save profiletoken for sending onvif ptz cmd
+			try {
+				$mediaUri = $onvif->media_GetStreamUri($sources[0][0]['profiletoken']);
+			} catch (Exception $e) {
+				$mediaUri = '';
+			}
+			$mediaUri = preg_replace('/(([0-9]{1,3}\.){3}[0-9]{1,3})/m', '#username#:#password#@#ip#', $mediaUri);
 			$this->setConfiguration('cameraStreamAccessUrl', $mediaUri);
-		} catch (Exception $e) {
-			log::add(__CLASS__, 'error', '[ONVIF] ' . $e->getMessage());
+			$this->save(true);
 		}
 	}
   
 	public function getConfigOnvif() {
 		$return = array();
 		$ip = $this->getConfiguration('ip');
+		$username = $this->getConfiguration('username');
+		$password = $this->getConfiguration('password');
+		$onvif_port = $this->getConfiguration('onvif_port', 80);
 		if ($ip == 'null' || $ip == '') {
 			throw new Exception(__("L'adresse IP ne peut être vide.", __FILE__));
 		}
 		$search = false;
-		foreach (camera::discoverCam() as $_cam) {
-			if ($_cam['ip'] == $ip) {
-				$return['onvif_port'] = $_cam['port'];
-
-				$onvif = new ponvif();
-				$onvif->setUsername($this->getConfiguration('username'));
-				$onvif->setPassword($this->getConfiguration('password'));
-				$onvif->setIPAddress($this->getConfiguration('ip') . ':' . $this->getConfiguration('onvif_port', 80));
-              
-				try {	
-					$onvif->initialize();
-				} catch(Exception $e) {
-					throw new Exception(__("Échec de la connexion ONVIF.", __FILE__) . '</br>' . __("Redémarrez la caméra et relancez l'analyse.", __FILE__));
+		foreach (camera::discoverCam() as $cam) {
+			if ($cam['ip'] == $ip) {
+				$deviceService = $cam['serviceUri'];
+				$onvif_port =  $cam['onvif_port'];
+				$onvif = $this->getOnvifClient($deviceService);
+				if (!is_object($onvif)) {
+					throw new Exception(
+						__("Échec de connexion.", __FILE__) . '<br>' 
+						. __("Assurez-vous d'avoir renseigné le bon nom d'utilisateur ainsi que le bon mot de passe.", __FILE__) . '<br>'
+						. __("Si le problème persiste, tentez de redemarrer la caméra.", __FILE__)
+					);
 				}
-
+				$search = true;
+				$replace = array(
+					$username => '#username#',
+					$password => '#password#',
+					$ip => '#ip#',
+					$onvif_port => '#port#',
+				);
+				$deviceService = str_replace(array_keys($replace), $replace, $deviceService);
+				$return['serviceUri'] = $deviceService;
+				$return['onvif_port'] = $onvif_port;
 				$profiles = $onvif->getProfiles();
 				$token = $profiles[0]['@attributes']['token'] ?? '';
 				$sources = $onvif->getSources();
-				$mediaUri = preg_replace('/(([0-9]{1,3}\.){3}[0-9]{1,3})/m', '#username#:#password#@#ip#', $onvif->media_GetStreamUri($sources[0][0]['profiletoken']));
+				try {
+					$cameraStreamAccessUrl = $onvif->media_GetStreamUri($sources[0][0]['profiletoken']);
+				} catch (Exception $e) {
+					$cameraStreamAccessUrl = '';
+				}
+				$cameraStreamAccessUrl = preg_replace('/(([0-9]{1,3}\.){3}[0-9]{1,3})/m', '#username#:#password#@#ip#', $cameraStreamAccessUrl);
 				$return['cameraStreamProfileToken'] = $token;
-				$return['cameraStreamAccessUrl'] = $mediaUri;
-				$search = true;
+				$return['cameraStreamAccessUrl'] = $cameraStreamAccessUrl;
 				break;
 			}
 		}
@@ -410,6 +487,7 @@ class camera extends eqLogic {
 			throw new Exception(__("Échec de la découverte réseau.", __FILE__) . '<br>' . __("Assurez-vous que la caméra est sous tension ou redémarrez-la avant de relancer l'analyse.", __FILE__));
 		}
 		log::add(__CLASS__,'debug','[getConfigOnvif] [INFO] Return -> ' . json_encode($return));
+        
 		return array('configuration' => $return);
 	}
   
@@ -1211,15 +1289,13 @@ class cameraCmd extends cmd {
 			$speedY = $eqLogic->getConfiguration('speed_y', 1);
 			$speedZ = $eqLogic->getConfiguration('speed_z', 1);
 			$sleep = $eqLogic->getConfiguration('delay_stop', 0) * 1000;
-
-			$onvif = new Ponvif();
-			$onvif->setUsername($eqLogic->getConfiguration('username'));
-			$onvif->setPassword($eqLogic->getConfiguration('password'));
-			$onvif->setIPAddress($eqLogic->getConfiguration('ip') . ':' . $eqLogic->getConfiguration('onvif_port', 80));
-			try {	
-				$onvif->initialize();
-			} catch(Exception $e) {
-				throw new Exception(__("Échec de la connexion ONVIF.", __FILE__) . ' ' . __("Si le problème persiste, redémarrez la caméra.", __FILE__));
+			$onvif = $eqLogic->getOnvifClient();
+			if (!is_object($onvif)) {
+				throw new Exception(
+					__("Échec de connexion.", __FILE__) . '<br>' 
+					. __("Assurez-vous d'avoir renseigné le bon nom d'utilisateur ainsi que le bon mot de passe.", __FILE__) . '<br>'
+					. __("Si le problème persiste, tentez de redemarrer la caméra.", __FILE__)
+				);
 			}
 
 			$action = false;

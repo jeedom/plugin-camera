@@ -12,7 +12,7 @@ if (!isConnect('admin')) {
 			<th>{{Protocole}}</th>
 			<th>{{IP}}</th>
 			<th>{{Port}}</th>
-			<th>{{Découverte}}</th>
+			<th>{{Service Uri}}</th>
 			<th>{{Type}}</th>
 			<th>{{Nom d'utilisateur}}</th>
 			<th>{{Mot de passe}}</th>
@@ -30,10 +30,10 @@ foreach (camera::discoverCam() as $cam) {
 	echo '<span class="camDiscoverAttr" data-l1key="ip">' . $cam['ip'] . '</span>';
 	echo '</td>';
 	echo '<td>';
-	echo '<span class="camDiscoverAttr" data-l1key="port">' . $cam['port'] . '</span>';
+	echo '<span class="camDiscoverAttr" data-l1key="onvif_port">' . $cam['onvif_port'] . '</span>';
 	echo '</td>';
 	echo '<td>';
-	echo '<span class="camDiscoverAttr" data-l1key="discover">' . $cam['discover'] . '</span>';
+	echo '<span class="camDiscoverAttr" data-l1key="serviceUri">' . $cam['serviceUri'] . '</span>';
 	echo '</td>';
 	echo '<td>';
 	echo $cam['type'];
@@ -76,7 +76,9 @@ document.getElementById('div_cameraDiscover').addEventListener('click', function
             });
             return
           }
-          window.location.href='index.php?v=d&m=camera&p=camera&id=' + data.result + '&saveSuccessFull=1'
+          setTimeout(() => {
+            window.location.href='index.php?v=d&m=camera&p=camera&id=' + data.result + '&saveSuccessFull=1'
+          }, 1500);
         }
       });
     }
