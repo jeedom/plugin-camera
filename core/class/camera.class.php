@@ -493,28 +493,24 @@ class camera extends eqLogic {
   
 	public function createCmdPresetOnvif() {
 		$return = array();
-
 		$token = $this->getConfiguration('cameraStreamProfileToken');
 		if ($token == '') {
 			throw new Exception(__("Le jeton de profil doit être renseigné", __FILE__));
 		}
-
 		$nbCreatepreset = 0;
-
-		$onvif = new ponvif();
-		$onvif->setUsername($this->getConfiguration('username'));
-		$onvif->setPassword($this->getConfiguration('password'));
-		$onvif->setIPAddress($this->getConfiguration('ip') . ':' . $this->getConfiguration('onvif_port', 80));
-
-		try {	
-			$onvif->initialize();
-		} catch(Exception $e) {
-			throw new Exception('[createCmdPresetOnvif]  KO  Etape initialize : ' . $e);
+		$onvif = $this->getOnvifClient();
+		if (!is_object($onvif)) {
+			throw new Exception(
+				__("Échec de connexion.", __FILE__) . ', ' 
+				. __("Assurez-vous d'avoir renseigné le bon nom d'utilisateur ainsi que le bon mot de passe.", __FILE__) . '<br>'
+				. __("Si le problème persiste, tentez de redemarrer la caméra.", __FILE__)
+			);
 		}
 		try {
 			$presets = $onvif->ptz_GetPresets($token);
 		} catch(Exception $e) {
-			throw new Exception('[createCmdPresetOnvif]  KO  Etape ptz_GetPresets(' . $token . ') : ' . $e);
+			$presets = array();
+			//throw new Exception('[createCmdPresetOnvif]  KO  Etape ptz_GetPresets(' . $token . ') : ' . $e);
 		}
 		$nbpresetMax = 10;
 		$nbpreset = 1;
@@ -545,12 +541,16 @@ class camera extends eqLogic {
 			}
 			$nbpreset++;
 		}
+
 		try {
 			$node = $onvif->ptz_GetNode($token);
-			$homeSupported = $node['HomeSupported'] ?? false;
+			
 		} catch(Exception $e) {
-			throw new Exception('[createCmdPresetOnvif]  KO  Etape ptz_GetNode(' . $token . ') : ' . $e);
+			$node = array();
+			//throw new Exception('[createCmdPresetOnvif]  KO  Etape ptz_GetNode(' . $token . ') : ' . $e);
 		}
+		$homeSupported = $node['HomeSupported'] ?? false;
+
 		if ($homeSupported) {
 			if (!is_object($this->getCmd(null, 'gotohome'))) {
 				log::add(__CLASS__,'debug','[createCmdPresetOnvif]  [NOTICE]  Création de la commande gotohome');
