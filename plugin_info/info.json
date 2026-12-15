@@ -20,8 +20,8 @@
 	"whiteListFolders": [
 		"data/records"
 	],
-	"changelog": "https://doc.jeedom.com/#language#/plugins/security/camera/changelog",
-	"documentation": "https://doc.jeedom.com/#language#/plugins/security/camera/",
+	"changelog": "https://doc.jeedom.com/plugins/security/camera/#language#/changelog",
+	"documentation": "https://doc.jeedom.com/plugins/security/camera/#language#/",
 	"language": [
 		"de_DE",
 		"en_US",
@@ -40,6 +40,6 @@
 		"mobile",
 		"v4"
 	],
-	"changelog_beta": "https://doc.jeedom.com/#language#/plugins/security/camera/beta/changelog",
-	"documentation_beta": "https://doc.jeedom.com/#language#/plugins/security/camera/beta"
+	"changelog_beta": "https://doc.jeedom.com/plugins/security/camera/beta/#language#/changelog",
+	"documentation_beta": "https://doc.jeedom.com/plugins/security/camera/beta/#language#/"
 }
