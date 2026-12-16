@@ -38,8 +38,19 @@
 *  Catch error in request method
 *  Fix discovery method
 
-* Fix by Phpvarious 20.09.2026
+* FIX by Phpvarious 20.09.2026
 * ptz_GetPresets (PTZPosition on null)
+* Added function getProfiles (need initialize)
+* Fix arguments on ptz_GotoHomePosition & envelope SOAP
+
+* FIX by Phpvarious 16.12.2026
+* Renaming of the "media_GetServices" method to "core_GetServices"
+* Fix response for "core_GetServices"
+* Adding the response for "core_GetServices"
+* Using device_service for "initialize"
+* Using device_service for global camera administration (core)
+* Fix Exception name for "core_SystemReboot"
+* Fix Exception name for "ptz_GotoHomePosition"
 
 **/
 
@@ -155,8 +166,8 @@ class Ponvif {
 			Public functions (basic initialization method and other collaterals)
 			*/
 			public function initialize() {
-				if (!$this->mediauri) {
-					$this->mediauri = 'http://' . $this->ipaddress . '/onvif/device_service';
+				if (!$this->deviceuri) {
+					$this->deviceuri = 'http://' . $this->ipaddress . '/onvif/device_service';
 				}
 				
 				try {
@@ -191,7 +202,7 @@ class Ponvif {
 				*/
 				public function core_GetSystemDateAndTime() {
 					$post_string = '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><GetSystemDateAndTime xmlns="http://www.onvif.org/ver10/device/wsdl"/></s:Body></s:Envelope>';
-					if ($this->isFault($response = $this->_send_request($this->mediauri, $post_string))) {
+					if ($this->isFault($response = $this->_send_request($this->deviceuri, $post_string))) {
 						if ($this->intransingent) {
 							throw new Exception('GetSystemDateAndTime: Communication error');
 						}
@@ -214,7 +225,7 @@ class Ponvif {
 					$REQ['NONCE'],
 					$REQ['TIMESTAMP']),
 					$post_string);
-					if ($this->isFault($response = $this->_send_request($this->mediauri, $post_string))) {
+					if ($this->isFault($response = $this->_send_request($this->deviceuri, $post_string))) {
 						if ($this->intransingent) {
 							throw new Exception('GetCapabilities: Communication error');
 						}
@@ -271,7 +282,7 @@ class Ponvif {
 					
 				}
 				
-				public function media_GetServices() {
+				public function core_GetServices() {
 					$REQ = $this->_makeToken();
 					$post_string = '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Header><Security s:mustUnderstand="1" xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"><UsernameToken><Username>%%USERNAME%%</Username><Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">%%PASSWORD%%</Password><Nonce EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary">%%NONCE%%</Nonce><Created xmlns="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">%%CREATED%%</Created></UsernameToken></Security></s:Header><s:Body xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><GetServices xmlns="http://www.onvif.org/ver10/device/wsdl"><IncludeCapability>false</IncludeCapability></GetServices></s:Body></s:Envelope>';
 					$post_string = str_replace(array("%%USERNAME%%",
@@ -283,11 +294,13 @@ class Ponvif {
 					$REQ['NONCE'],
 					$REQ['TIMESTAMP']),
 					$post_string);
-					if ($this->isFault($this->_send_request($this->mediauri, $post_string))) {
+					if ($this->isFault($response = $this->_send_request($this->deviceuri, $post_string))) {
 						if ($this->intransingent) {
 							throw new Exception('GetServices: Communication error');
 						}
 						
+					} else {
+						return $response['Envelope']['Body']['GetServicesResponse'];
 					}
 				}
 				
@@ -918,11 +931,11 @@ class Ponvif {
 												            );
 												            if (
 												                $this->isFault(
-												                    $response = $this->_send_request($this->mediauri, $post_string)
+												                    $response = $this->_send_request($this->deviceuri, $post_string)
 												                )
 												            ) {
 												                if ($this->intransingent) {
-												                    throw new Exception("DeleteOSD: Communication error");
+												                    throw new Exception("SystemReboot: Communication error");
 												                }
 												            }
 												        }
@@ -963,7 +976,7 @@ class Ponvif {
 												            );
 												            if ($this->isFault($this->_send_request($this->ptzuri, $post_string))) {
 												                if ($this->intransingent) {
-												                    throw new Exception("Stop: Communication error");
+												                    throw new Exception("GotoHomePosition: Communication error");
 												                }
 												            }
 												        }
