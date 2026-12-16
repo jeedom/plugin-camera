@@ -43,7 +43,7 @@
 * Added function getProfiles (need initialize)
 * Fix arguments on ptz_GotoHomePosition & envelope SOAP
 
-* FIX by Phpvarious 14.12.2026
+* FIX by Phpvarious 16.12.2026
 * Renaming of the "media_GetServices" method to "core_GetServices"
 * Fix response for "core_GetServices"
 * Adding the response for "core_GetServices"
