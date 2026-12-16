@@ -33,7 +33,7 @@ foreach (camera::discoverCam() as $cam) {
 	echo '<span class="camDiscoverAttr" data-l1key="onvif_port">' . $cam['onvif_port'] . '</span>';
 	echo '</td>';
 	echo '<td>';
-	echo '<span class="camDiscoverAttr" data-l1key="serviceUri">' . $cam['serviceUri'] . '</span>';
+	echo '<span class="camDiscoverAttr" data-l1key="deviceUri">' . $cam['deviceUri'] . '</span>';
 	echo '</td>';
 	echo '<td>';
 	echo $cam['type'];
@@ -76,9 +76,7 @@ document.getElementById('div_cameraDiscover').addEventListener('click', function
             });
             return
           }
-          setTimeout(() => {
-            window.location.href='index.php?v=d&m=camera&p=camera&id=' + data.result + '&saveSuccessFull=1'
-          }, 1500);
+          window.location.href='index.php?v=d&m=camera&p=camera&id=' + data.result + '&saveSuccessFull=1'
         }
       });
     }
