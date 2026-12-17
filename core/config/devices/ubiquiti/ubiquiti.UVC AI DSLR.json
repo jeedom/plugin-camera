@@ -1,0 +1,9 @@
+{
+  "name": "Ubiquiti AI DSLR",
+  "manufacturer": "Ubiquiti",
+  "configuration": {
+    "urlStream": "\/snap.jpeg",
+    "protocole": "http"
+  },
+  "commands": []
+}
