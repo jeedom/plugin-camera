@@ -67,6 +67,7 @@
     "Ajout d'un champs pour mettre des options flux video (rtsp)": "Se ha añadido un campo para configurar las opciones de transmisión de vídeo (RTSP)",
     "Ajout d'une option pour convertir les fluxs H265 en H264": "Se ha añadido una opción para convertir los flujos H265 a H264",
     "Ajout d'une option pour désactiver toute compression d'image coté Jeedom": "Se ha añadido una opción para desactivar toda la compresión de imágenes en Jeedom",
+    "Ajout de 37 modèles de caméras UniFi Protect (G3 à G6, gamme AI) avec leur image et leur profil, et correction du nom des profils G3 Dome et G4 Doorbell.": "Se han añadido 37 modelos de cámaras UniFi Protect (de la G3 a la G6, gama AI) con su imagen y su perfil, y se ha corregido el nombre de los perfiles «G3 Dome» y «G4 Doorbell».",
     "Ajout de RocketCam (Freebox) merci @JAG": "Se ha añadido RocketCam (Freebox). Gracias, @JAG.",
     "Ajout de caméra Dahua": "Incorporación de una cámara Dahua",
     "Ajout de caméra Foscam": "Añadir una cámara Foscam",
