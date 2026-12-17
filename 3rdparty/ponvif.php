@@ -39,20 +39,22 @@
 *  Fix discovery method
 
 * FIX by Phpvarious 20.09.2026
-* ptz_GetPresets (PTZPosition on null)
-* Added function getProfiles (need initialize)
-* Fix arguments on ptz_GotoHomePosition & envelope SOAP
+*  ptz_GetPresets (PTZPosition on null)
+*  Added function getProfiles (need initialize)
+*  Fix arguments on ptz_GotoHomePosition & envelope SOAP
 
 * FIX by Phpvarious 16.12.2026
-* Code cleanup and optimization
-* Renaming of the "media_GetServices" method to "core_GetServices"
-* Fix response for "core_GetServices"
-* Adding the response for "core_GetServices"
-* Using device_service for "initialize"
-* Using device_service for global camera administration (core)
-* Fix Exception name for "core_SystemReboot"
-* Fix Exception name for "ptz_GotoHomePosition"
-* Fix eventuri
+*  Renaming of the "media_GetServices" method to "core_GetServices"
+*  Fix response for "core_GetServices"
+*  Adding the response for "core_GetServices"
+*  Using device_service for "initialize"
+*  Using device_service for global camera administration (core)
+*  Fix Exception name for "core_SystemReboot"
+*  Fix Exception name for "ptz_GotoHomePosition"
+
+* FIX by Phpvarious 17.12.2026
+*  Code cleanup and optimization
+*  Fix eventuri
 
 **/
 
