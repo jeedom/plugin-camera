@@ -1,0 +1,9 @@
+{
+  "name": "Ubiquiti G6 Pro Turret",
+  "manufacturer": "Ubiquiti",
+  "configuration": {
+    "urlStream": "\/snap.jpeg",
+    "protocole": "http"
+  },
+  "commands": []
+}
